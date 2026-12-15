@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Headrush</title>
 <meta name="claude:search" content="Headrush is a retro-style arcade racing game played on a phone or computer. You steer with your head via the front camera, or with the keyboard arrows. Fifteen stages across coast, forest, desert, canyon, snow, city and volcano terrain, with a route fork after every stage. Pseudo-3D driving.">
-<meta name="description" content="An 80s arcade road trip you steer with your face. Five stages, fifteen destinations, a fork at every stage. Tilt your head to turn, chin down to accelerate, chin up to brake, open your mouth to boost.">
+<meta name="description" content="An 80s arcade road trip you steer with your face. Five stages, fifteen destinations, a fork at every stage. Tilt your head to turn, the car accelerates by itself, chin up to brake, open your mouth to boost.">
 <meta name="theme-color" content="#1b0b3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
   <div class="bar" id="sb"><i></i></div>
   <div class="bar" id="tb"><i></i></div>
   <div class="bar" id="bb"><i></i></div>
-  <div class="lbl" id="camlbl">steer · gas · boost</div>
+  <div class="lbl" id="camlbl">steer · brake · boost</div>
 </div>
 <div id="msg"></div>
 
@@ -96,7 +96,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
     <div class="how">
       <div><b>Tilt right</b>Steer right</div>
       <div><b>Tilt left</b>Steer left</div>
-      <div><b>Chin down</b>Accelerate</div>
+      <div><b>Auto gas</b>The car accelerates on its own</div>
       <div><b>Chin up</b>Brake</div>
       <div style="grid-column:1/-1"><b>Open your mouth</b>Turbo boost while the pink bar lasts.</div>
       <div style="grid-column:1/-1"><b>Pick your route</b>Five stages, from the coast to snow peaks, canyons and a neon city. At each fork, lean toward the road you want. Reach each stage before the clock runs out.</div>
@@ -107,7 +107,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
     </div>
     <div class="opts">
       <label><input type="checkbox" id="flipS"> Flip steering</label>
-      <label><input type="checkbox" id="flipT"> Swap gas and brake</label>
+      <label><input type="checkbox" id="flipT"> Brake with chin down instead</label>
     </div>
     <p class="err" id="err" hidden></p>
     <p class="note">Video stays on your device. Nothing is uploaded.<br><a href="../">All Headrush games</a></p>
@@ -164,7 +164,7 @@ const START_TIME=60,STAGE_BONUS=45;
    sky: 4 gradient stops top→horizon · sun: 3 stops or null (moon) · far/near: [shape,colour,height,freq,snowcap]
    sea: [haze,top,bottom] or land colour · deco: [sprite,weight,minOffset,maxOffset,extra] · wx: weather */
 const TH={
- coast:{name:'Sunset Coast',sky:['#1b0b3a','#7a1f6e','#ff5d7a','#ffb36b'],sun:['#fff27a','#ff9a3c','#ff3d8b'],far:['hills','#5b2477',.2,.55],near:['hills','#33164f',.11,.9],sea:['#ff9e7a','#2a7fd0','#14508f'],g:['#f3c773','#e9b862'],road:['#6c6a78','#656371'],rum:['#ffffff','#e8274b'],lane:'#fff7e0',fog:'#ff9e7a',deco:[['palm',6,1.35,2.1],['bush',3,1.25,2.9]],boards:['TILT TO STEER','CHIN DOWN = GAS','OPEN WIDE = TURBO','HEADRUSH'],curve:1,hill:.8},
+ coast:{name:'Sunset Coast',sky:['#1b0b3a','#7a1f6e','#ff5d7a','#ffb36b'],sun:['#fff27a','#ff9a3c','#ff3d8b'],far:['hills','#5b2477',.2,.55],near:['hills','#33164f',.11,.9],sea:['#ff9e7a','#2a7fd0','#14508f'],g:['#f3c773','#e9b862'],road:['#6c6a78','#656371'],rum:['#ffffff','#e8274b'],lane:'#fff7e0',fog:'#ff9e7a',deco:[['palm',6,1.35,2.1],['bush',3,1.25,2.9]],boards:['TILT TO STEER','CHIN UP = BRAKE','OPEN WIDE = TURBO','HEADRUSH'],curve:1,hill:.8},
  forest:{name:'Pine Ridge',sky:['#1c4f9c','#3f8fd8','#9fd8ee','#f6f0c4'],sun:['#ffffff','#fff3b0','#ffd36b'],far:['mount','#5d86b3',.34,.8,'#e9f2ff'],near:['hills','#2f6b4a',.14,1.2],land:'#3d7a45',g:['#4caa4f','#43994a'],road:['#5f6068','#585961'],rum:['#ffffff','#2c8f3c'],lane:'#fff7e0',fog:'#bfe3e8',deco:[['pine',8,1.35,3.4],['rock',1,1.3,2.4,'#7d7f86'],['tree',2,1.4,3,'#3a9a4a']],boards:['PINE RIDGE','KEEP YOUR HEAD','HEADRUSH'],curve:1.25,hill:1.3},
  desert:{name:'Dune Run',sky:['#2a6fd6','#5aa8ec','#bfe2f2','#ffe7b0'],sun:['#ffffff','#fff6c8','#ffe08a'],far:['dunes','#e0a35a',.16,.6],near:['mesa','#c97a3c',.15,.9],land:'#e8b874',g:['#f0c27a','#e6b46a'],road:['#7a6f6a','#736862'],rum:['#ffffff','#e8274b'],lane:'#fff7e0',fog:'#f5d9a8',deco:[['cactus',6,1.35,3],['rock',2,1.4,3.2,'#b8774a']],boards:['DUNE RUN','HEADRUSH','OPEN WIDE = TURBO'],curve:.8,hill:.6},
  fields:{name:'Golden Valley',sky:['#2b66c9','#6aa9e6','#cfe8f0','#fff1c2'],sun:['#ffffff','#fff6c8','#ffe08a'],far:['mount','#7fa3cc',.2,1.1],near:['hills','#7fae4a',.1,1.4],land:'#a8c25a',g:['#e9c955','#dcbb47'],road:['#66656e','#5f5e67'],rum:['#ffffff','#e8274b'],lane:'#fff7e0',fog:'#f2edc8',deco:[['hay',4,1.4,3.2],['tree',4,1.5,3.4,'#4a9a3a'],['bush',2,1.25,2.6]],boards:['GOLDEN VALLEY','HEADRUSH','CHIN UP = BRAKE'],curve:1,hill:1.1},
@@ -377,6 +377,7 @@ function faceInput(){
   let s=-(face.roll-neutral.roll)/0.30, t=(face.pitch-neutral.pitch)/0.07;
   if($('flipS').checked)s=-s; if($('flipT').checked)t=-t;
   s=dead(clamp(s,-1,1),.1);t=dead(clamp(t,-1,1),.12);
+  t=t<0?t:1; // auto-accelerate; only a chin-up (pitch back) brakes
   sm.s+=(s-sm.s)*.4;sm.t+=(t-sm.t)*.4;
   return{steer:sm.s,thr:sm.t,boost:face.jaw>.45};
 }
@@ -659,9 +660,9 @@ function update(dt){
   const ps=findSeg(S.pos+playerZ),pct=S.speed/MAX,dx=dt*2.2*pct;
   // inputs
   let fi=useFace?faceInput():{steer:0,thr:0,boost:false};
-  const kS=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),kT=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0);
+  const kS=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),kT=(keys.ArrowDown||keys.s)?-1:0;
   input.steer=kS||fi.steer;input.thr=kT||fi.thr;input.boost=keys[' ']||fi.boost;
-  if(!useFace&&!kT)input.thr=0;
+  if(!useFace&&!kT)input.thr=1;
   if(!S.run)input.steer=clamp((nearRoad(ps,S.x)-S.x)*3+pct*ps.curve*CENTRI,-1,1); // attract-mode autopilot
   S.boosting=input.boost&&S.boost>0.02&&S.run;
   S.boost=clamp(S.boost+(S.boosting?-.38:.07)*dt,0,1);
@@ -714,7 +715,7 @@ function hud(){
   const t=$('tb').firstElementChild;t.style.left=input.thr<0?(50+input.thr*50)+'%':'50%';t.style.width=Math.abs(input.thr)*50+'%';t.style.background=input.thr<0?'#ff4b4b':'#3dff8b';
   $('bb').firstElementChild.style.width=S.boost*100+'%';
   $('cam').classList.toggle('ok',face.ok);
-  $('camlbl').textContent=useFace?(face.ok?'steer · gas · boost':'face not found'):'keyboard';
+  $('camlbl').textContent=useFace?(face.ok?'steer · brake · boost':'face not found'):'keyboard';
 }
 function show(id){for(const p of ['start','calib','over'])$(p).hidden=p!==id}
 function resetRun(run){
