@@ -126,42 +126,46 @@ Row 4: sport motorbike with rider in a helmet, cyan and white, half the player c
 
 ## Roadside props per terrain
 
-Five stages: **Sunset Coast**, **Canyon Desert**, **Neon City**, **Pine Ridge** and **Glacier Pass**. One sheet per stage, 16 props each. Props are drawn as if seen from the road at eye level, straight on, with a soft oval ground shadow in a dark tone under each (the shadow sits on the sprite, not on the magenta). Tall props (trees, towers, buildings) fill the cell height; small props sit at the bottom of their cell at the same scale.
+The game has 15 stages across 5 legs. They share seven terrain families, so seven prop sheets cover them all. Fill the family name and its prop list from the table into this template. The first props in each list are the ones the game already draws in code, so those replace the current shapes first.
 
 ```
 [Style block]
-Sprite sheet, 4 columns × 4 rows, 16 roadside props for the [STAGE NAME] stage, 1:1 square image.
+Sprite sheet, 4 columns x 4 rows, 16 roadside props for a [FAMILY] racing stage, 1:1 square image.
 Props seen from road level, straight on, consistent scale (a palm tree is about 4 car-heights tall),
 each with a small dark oval ground shadow at its base. Props, left to right, top to bottom:
 [LIST OF 16 PROPS]
 ```
 
-| Stage | 16 props to list in the prompt |
-| --- | --- |
-| Sunset Coast | tall palm tree; palm leaning left; cluster of three palms; low tropical bush with pink flowers; striped beach umbrella; lifeguard tower; wooden beach shack with neon "open" glow (no letters); surfboard rack; red-and-white lighthouse; sandstone rock; blank billboard on two legs; yellow chevron turn sign pointing left; wooden fence section; palm-thatch hut; striped buoy on sand; picnic table |
-| Canyon Desert | tall three-armed cactus; short barrel cactus; red sandstone rock spire; wide flat mesa chunk; round boulder pile; dead twisted tree; old wooden water-pump windmill; small gas station with one pump (no brand); rusty oil pump jack; wooden ranch fence; animal skull on a post; yellow chevron turn sign; cattle-crossing warning sign with a cow silhouette; abandoned car shell; tall wooden telegraph pole; dry desert shrub |
-| Neon City | street lamp with orange glow; tall glass office tower slice; neon-trimmed apartment block; palm in a concrete planter; traffic light on a pole (red lit); phone booth; fire hydrant; bus shelter; neon arcade frontage with abstract shapes (no letters); diner with a chrome roof; billboard with a pink-and-cyan abstract design; concrete jersey barrier; yellow chevron turn sign; newspaper box; parked scooter; steel overpass pillar |
-| Pine Ridge | tall dark pine; pine pair; silver birch; autumn maple in orange; mossy grey boulder; granite rock wall section; log pile; small log cabin with smoke-free chimney; wooden ranger sign (no text); wooden rail fence; tree stump with axe; fallen log; yellow chevron turn sign; deer-crossing warning sign; fern bush; old wooden water tower |
-| Glacier Pass | snow-laden pine; tall snowy pine; bare winter tree with frost; snowbank mound; blue ice boulder; ice crystal spire; ski chalet with lit windows; ski lift pylon; snowman with scarf; orange snow pole marker; avalanche warning sign with a mountain silhouette; yellow chevron turn sign; snow-covered wooden fence; frozen rock with icicles; snowplough parked at roadside; red emergency hut |
+| Family | Stages | 16 props to list in the prompt |
+| --- | --- | --- |
+| Coast | Sunset Coast, Sunrise Bay | tall palm tree; palm leaning left; cluster of three palms; low green bush with pink flowers; striped beach umbrella; lifeguard tower; wooden beach shack with a neon glow (no letters); surfboard rack; red-and-white lighthouse; sandstone rock; blank billboard on two legs; yellow chevron turn sign pointing left; wooden fence section; palm-thatch hut; striped buoy on sand; picnic table |
+| Desert | Dune Run, Red Canyon, Sandstorm Flats, Sky Mesa | tall three-armed cactus; short barrel cactus; round boulder; red sandstone rock spire; wide flat mesa chunk; boulder pile; dead twisted tree; tumbleweed; old water-pump windmill; small gas station with one pump (no brand); rusty oil pump jack; animal skull on a post; cattle-crossing sign with a cow silhouette; abandoned car shell; wooden telegraph pole; dry desert shrub |
+| Forest and lakes | Pine Ridge, Twilight Lakes, Autumn Woods | tall dark pine; pine pair; round orange autumn tree; round red autumn tree; silver birch; mossy grey boulder; granite rock wall section; log pile; small log cabin; wooden boat jetty with a rowboat; reeds and lily pads at a lake edge; wooden rail fence; fallen log; deer-crossing sign; fern bush; old wooden water tower |
+| Countryside | Golden Valley | round hay bale; stack of square hay bales; round green tree; round golden tree; wheat field strip; red barn; tall grain silo; white farmhouse; windmill with sails; wooden rail fence; scarecrow; tractor parked at roadside; sunflower clump; wooden fruit stand (no text); water trough; mailbox on a post |
+| Snow | Alpine Pass, Glacier Summit | snow-laden pine; tall snowy pine; bare frosted winter tree; snowbank mound; blue ice boulder; ice crystal spire; ski chalet with lit windows; ski lift pylon; snowman with scarf; orange snow pole marker; avalanche sign with a mountain silhouette; snow-covered fence; frozen rock with icicles; parked snowplough; red emergency hut; snowy round tree |
+| Night city | Midnight Highway, Neon City | street lamp with orange glow; neon tower with pink and cyan trims; glass office tower slice; neon-trimmed apartment block; billboard with a pink-and-cyan abstract design; palm in a concrete planter; traffic light on a pole (red lit); phone booth; fire hydrant; bus shelter; neon arcade frontage with abstract shapes (no letters); diner with a chrome roof; concrete jersey barrier; highway sound wall section; parked scooter; steel overpass pillar |
+| Volcano | Volcano Ridge | black basalt rock; jagged lava rock spire; boulder with glowing orange cracks; small lava pool; steaming vent; charred dead tree; scorched round bush; obsidian crystal cluster; ash-grey rock wall section; volcano warning sign with a smoke-plume silhouette; red-striped barrier; observation hut; geyser rock; cooled lava mound; ember-glowing crevice; fallen burnt log |
+
+Shared pieces for every stage (one extra sheet): checkpoint gate posts and banner, overhead fork sign gantry with blank left and right arrow panels, yellow chevron turn signs pointing left, blank billboard, start gantry with lights, and orange traffic cones.
 
 ### Animated props (16 frames)
 
 ```
 [Style block]
-Sprite sheet, 4 columns × 4 rows, four 4-frame looping animations, 1:1 square image.
+Sprite sheet, 4 columns x 4 rows, four 4-frame looping animations, 1:1 square image.
 Row 1: a tumbleweed rolling right, rotating 90° per frame, bouncing slightly.
 Row 2: a small waterfall pouring over a mossy rock, water and foam shifting each frame.
 Row 3: a neon sign shape (pink palm tree outline in a cyan frame, no letters) flickering:
 on, dim, off, on.
-Row 4: a striped windsock on a pole blowing and fluttering in the wind.
+Row 4: a small lava pool bubbling, with orange embers rising and fading.
 ```
 
 ## Backgrounds and skies per stage
 
-Each stage needs three layers that scroll at different speeds: **sky** (opaque, fills the top of the screen), **far** (mountains or skyline) and **near** (hills, trees or buildings). Every layer must tile seamlessly left to right. Use a 21:9 image and ask for seamless edges.
+Each stage has three layers that scroll at different speeds: sky (opaque), far (mountains or skyline) and near (hills, trees or buildings). Every layer must tile seamlessly left to right, so use a 21:9 image and ask for matching edges. That is 45 images for 15 stages; stages in the same family can share a near layer.
 
 ```
-[Style block, but replace the background line with the one below]
+[Style block, with the background line replaced by the one below]
 Background: for the far and near layers, solid flat magenta #FF00FF above the silhouette;
 the sky layer is fully opaque.
 Wide panoramic background layer for a pseudo-3D racing game, 21:9, tiles seamlessly left to right
@@ -169,13 +173,23 @@ Wide panoramic background layer for a pseudo-3D racing game, 21:9, tiles seamles
 Layer: [SKY | FAR | NEAR]. Stage: [STAGE NAME]. Contents: [LAYER DESCRIPTION].
 ```
 
-| Stage | Sky layer | Far layer | Near layer |
-| --- | --- | --- | --- |
-| Sunset Coast | big striped setting sun low on the horizon, purple-to-orange sky in 6 dithered bands, a few pink streak clouds | distant purple headlands and a sea horizon with sun glitter | green coastal hills with tiny palms and white villas |
-| Canyon Desert | late-afternoon sky, pale gold to burnt orange, small white sun, heat haze bands | red mesa and butte silhouettes, layered in three tones | low sandy dunes with scattered cactus silhouettes |
-| Neon City | night sky, deep purple to magenta, crescent moon, faint stars, pink glow on the horizon | skyscraper skyline in dark blue with lit window dots and two radio masts with red lights | close low-rise buildings and palm silhouettes with neon roof trims |
-| Pine Ridge | early-morning sky, soft lilac to peach, low mist bands, pale sun | snow-capped blue mountain range with jagged peaks | dark green pine treeline with a few orange autumn trees |
-| Glacier Pass | clear icy sky, cyan to pale pink, green aurora ribbons at the top | white glacier peaks with blue shadows | snowy foothills with frosted pine silhouettes |
+| Leg | Stage | Sky layer | Far layer | Near layer |
+| --- | --- | --- | --- | --- |
+| 1 | Sunset Coast | big striped setting sun low on the horizon, purple-to-orange sky in 6 dithered bands, pink streak clouds | distant purple headlands and a sea horizon with sun glitter | green coastal hills with tiny palms and white villas |
+| 2 | Pine Ridge | clear morning sky, pale blue to peach, low mist bands | snow-capped blue mountain range with jagged peaks | dark green pine treeline |
+| 2 | Dune Run | bright midday sky, pale gold to cyan, small white sun | rolling sand dune ridges in three tones | low dunes with ripples and a few cactus silhouettes |
+| 3 | Golden Valley | warm late-afternoon sky, gold to soft pink, fluffy clouds | soft green rolling hills with a distant windmill | wheat fields, round trees and hay bales |
+| 3 | Twilight Lakes | dusk sky, violet to orange, first stars, pale moon | dark blue hills reflected in a still lake | pine silhouettes along a shoreline |
+| 3 | Red Canyon | hot orange sky, burnt red at the horizon, small white sun | red mesa and butte silhouettes in three tones | red boulders and rock fins |
+| 4 | Autumn Woods | soft overcast sky, cream to peach, drifting leaves | hazy purple hills | orange and red round-tree treeline |
+| 4 | Alpine Pass | crisp blue sky, white clouds, bright sun | sharp white alpine peaks with blue shadows | snowy pines on a slope |
+| 4 | Midnight Highway | night sky, deep navy to purple, crescent moon, stars | distant city skyline with lit window dots and red mast lights | dark hills with a row of streetlamp glows |
+| 4 | Sandstorm Flats | hazy dust sky, ochre to dull orange, sun as a pale disc | faint mesa silhouettes behind blowing dust | dusty flats with dead shrubs, haze bands |
+| 5 | Sunrise Bay | sunrise sky, pink to pale gold, sun just above the sea | calm sea horizon with distant islands | sandy hills with palms and beach huts |
+| 5 | Glacier Summit | icy sky, cyan to pale pink, green aurora ribbons | white glacier peaks with blue crevasses | snowfields and ice spires |
+| 5 | Neon City | night sky, deep purple to magenta, faint stars, pink horizon glow | dense skyscraper skyline with neon outlines and searchlights | close neon towers and palm silhouettes |
+| 5 | Volcano Ridge | smoky dark red sky, ash clouds lit orange from below | erupting volcano cone with a glowing lava stream | black rock ridges with lava cracks and embers |
+| 5 | Sky Mesa | deep sunset sky, magenta to gold, huge low sun, long cloud streaks | tall flat-topped mesas in purple silhouette | red rock and cactus silhouettes |
 
 ## Effects and UI
 
