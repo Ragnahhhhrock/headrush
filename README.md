@@ -2,6 +2,7 @@
 
 An original, mobile-first arcade racer you steer with your head through the front camera.
 
+- 15 stages over coast, forest, desert, fields, lakes, canyon, snow, night highway, city and volcano terrain. A fork after each stage: lean toward the road you want.
 - Tilt left/right to steer, chin down to accelerate, chin up to brake, open your mouth to boost.
 - Keyboard fallback: arrow keys or WASD.
 - Face tracking runs on the device with MediaPipe. No video leaves the phone.
