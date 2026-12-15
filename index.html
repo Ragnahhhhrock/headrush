@@ -75,6 +75,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
 .opts label{display:flex;align-items:center;gap:8px;min-height:44px}
 .opts input{width:20px;height:20px;accent-color:var(--pink)}
 .note{font-size:13px;opacity:.7;margin-top:14px}
+#guide{position:relative;width:min(300px,72vw);aspect-ratio:4/3;margin:16px auto 0;border-radius:16px;overflow:hidden;border:4px solid #ff4b4b;background:#000;transition:border-color .2s}
+#guide.ok{border-color:#3dff8b}
+#guide video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#guide svg{position:absolute;inset:0;width:100%;height:100%}
+#guide .ln{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:12 9;opacity:.9;transition:stroke .2s}
+#guide.ok .ln{stroke:#3dff8b;stroke-dasharray:none}
+#calib .big{margin:8px 0 0;font-size:64px}
 .err{color:#ffb0b0;font-size:14px;margin-top:12px}
 .big{font-family:'Russo One',system-ui;font-size:96px;line-height:1;color:var(--sun);margin:14px 0}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 22px}
@@ -109,7 +116,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-o
 <section class="panel" id="calib" hidden>
   <div class="card">
     <h2 id="ctitle">Loading face tracker…</h2>
-    <p class="tag" id="ctext">Hold your phone at eye level, about an arm's length away.</p>
+    <p class="tag" id="ctext">Hold your phone, or sit facing your webcam, at eye level about an arm's length away.</p>
+    <div id="guide" hidden>
+      <video id="gv" playsinline muted autoplay></video>
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path fill="rgba(10,4,30,.55)" fill-rule="evenodd" d="M0 0H400V300H0Z M128 122a72 96 0 1 0 144 0a72 96 0 1 0 -144 0Z"/>
+        <ellipse class="ln" cx="200" cy="122" rx="72" ry="96"/>
+        <path class="ln" d="M70 300 C78 262 124 240 166 232 M330 300 C322 262 276 240 234 232"/>
+      </svg>
+    </div>
     <div class="big" id="ccount"></div>
   </div>
 </section>
@@ -315,29 +330,41 @@ addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' ')e.preventDefault(
 addEventListener('keyup',e=>{keys[e.key]=false});
 
 /* ---------- face tracking ---------- */
-let lm=null,useFace=false,lastVT=-1,neutral={roll:0,pitch:.55},face={ok:false,roll:0,pitch:0,jaw:0,lost:0};
-const sm={s:0,t:0};
+let lm=null,useFace=false,lastVT=-1,lastRun=0,lastTs=0,errs=0,delegate='GPU',swapping=false,FL=null,FS=null,
+  neutral={roll:0,pitch:.55},face={ok:false,roll:0,pitch:0,jaw:0,lost:0,seq:0,cx:.5,cy:.5,h:0};
+const sm={s:0,t:0},gv=$('gv');
 async function startCamera(){
   const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
   video.srcObject=st;await video.play();
 }
+function makeLm(d){return FL.createFromOptions(FS,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true})}
 async function loadModel(){
   if(lm)return;
-  const {FaceLandmarker,FilesetResolver}=await import(MP+'/vision_bundle.mjs');
-  const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
-  const opt={baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true};
-  try{lm=await FaceLandmarker.createFromOptions(fs,opt)}
-  catch(e){opt.baseOptions.delegate='CPU';lm=await FaceLandmarker.createFromOptions(fs,opt)}
+  if(!FL){const m=await import(MP+'/vision_bundle.mjs');FL=m.FaceLandmarker;FS=await m.FilesetResolver.forVisionTasks(MP+'/wasm')}
+  try{lm=await makeLm('GPU');delegate='GPU'}catch(e){console.warn('Headrush: GPU face tracker failed, using CPU',e);lm=await makeLm('CPU');delegate='CPU'}
 }
-function readFace(now){
-  if(!lm||video.readyState<2||video.currentTime===lastVT)return;
-  lastVT=video.currentTime;
-  let r;try{r=lm.detectForVideo(video,now)}catch(e){return}
+// Some desktop GPUs/drivers run the GPU delegate but throw or never find a face. Swap to CPU once.
+async function useCPU(why){
+  if(swapping||delegate==='CPU'||!FL)return;swapping=true;console.warn('Headrush: switching face tracker to CPU:',why);
+  const old=lm;lm=null;
+  try{lm=await makeLm('CPU');delegate='CPU';errs=0;try{old.close()}catch(e){}}catch(e){lm=old}
+  swapping=false;
+}
+function readFace(){
+  if(!lm||video.readyState<2)return;
+  const vt=video.currentTime,n=performance.now();
+  // new camera frame, or at most every 40 ms if the browser doesn't advance currentTime for live video
+  if(vt===lastVT&&n-lastRun<40)return;
+  lastVT=vt;lastRun=n;
+  const ts=Math.max(Math.round(n),lastTs+1);lastTs=ts; // MediaPipe needs strictly increasing timestamps
+  let r;try{r=lm.detectForVideo(video,ts);errs=0}catch(e){if(++errs===1)console.warn('Headrush: face tracker error',e);if(errs>=5)useCPU('errors');return}
+  face.seq++;
   const L=r.faceLandmarks&&r.faceLandmarks[0];
   if(!L){face.ok=false;face.lost++;return}
-  const a=L[33],b=L[263],n=L[1],t=L[10],c=L[152],vw=video.videoWidth||4,vh=video.videoHeight||3;
+  const a=L[33],b=L[263],nn=L[1],t=L[10],c=L[152],vw=video.videoWidth||4,vh=video.videoHeight||3;
   face.roll=Math.atan2((b.y-a.y)*vh,(b.x-a.x)*vw);
-  face.pitch=(n.y-t.y)/((c.y-t.y)||1);
+  face.pitch=(nn.y-t.y)/((c.y-t.y)||1);
+  face.cx=(t.x+c.x)/2;face.cy=(t.y+c.y)/2;face.h=c.y-t.y;
   const bs=r.faceBlendshapes&&r.faceBlendshapes[0];
   face.jaw=bs?(bs.categories.find(k=>k.categoryName==='jawOpen')||{score:0}).score:0;
   face.ok=true;face.lost=0;
@@ -352,17 +379,42 @@ function faceInput(){
   sm.s+=(s-sm.s)*.4;sm.t+=(t-sm.t)*.4;
   return{steer:sm.s,thr:sm.t,boost:face.jaw>.45};
 }
+function faceHint(){
+  if(!face.ok)return 'Can’t see your face yet. Fit your head inside the outline, with light on your face.';
+  if(face.h<.22)return 'Move a little closer.';
+  if(face.h>.8)return 'Move back a little.';
+  if(Math.abs(face.cx-.5)>.18||Math.abs(face.cy-.43)>.2)return 'Centre your face in the outline.';
+  return '';
+}
 async function calibrate(){
-  show('calib');$('ctitle').textContent='Look straight at the screen';$('ctext').textContent='Keep your head level and relaxed. This sets your neutral position.';
-  const rs=[],ps=[];
-  for(let k=3;k>0;k--){$('ccount').textContent=k;
-    const end=performance.now()+1000;
-    while(performance.now()<end){await new Promise(r=>requestAnimationFrame(r));readFace(performance.now());if(face.ok&&k<3){rs.push(face.roll);ps.push(face.pitch)}}
+  const tick=()=>new Promise(r=>requestAnimationFrame(r)),g=$('guide');
+  show('calib');$('ccount').textContent='';
+  gv.srcObject=video.srcObject;gv.play().catch(()=>{});g.hidden=false;g.classList.remove('ok');
+  const t0=performance.now();let rs,ps;
+  for(;;){
+    $('ctitle').textContent='Line up your face';
+    let good=0;
+    while(good<15){
+      await tick();const h=faceHint(),ok=face.ok&&!h;
+      $('ctext').textContent=h||'Hold still…';g.classList.toggle('ok',ok);good=ok?good+1:0;
+      if(!face.ok&&delegate==='GPU'&&performance.now()-t0>4000)useCPU('no face found');
+    }
+    $('ctitle').textContent='Look straight at the screen';$('ctext').textContent='Keep your head level and relaxed. This sets your neutral position.';
+    rs=[];ps=[];let seq=face.seq,lost=false;
+    for(let k=3;k>0&&!lost;k--){$('ccount').textContent=k;
+      const end=performance.now()+1000;
+      while(performance.now()<end){await tick();
+        if(face.seq!==seq){seq=face.seq;if(face.ok&&k<3){rs.push(face.roll);ps.push(face.pitch)}}
+        g.classList.toggle('ok',face.ok);if(face.lost>12){lost=true;break}
+      }
+    }
+    $('ccount').textContent='';
+    if(!lost&&rs.length>=5)break;
   }
-  if(rs.length<5){$('ctitle').textContent='Can’t see your face';$('ctext').textContent='Find some light, move your face into the camera view, then try again.';$('ccount').textContent='';await new Promise(r=>setTimeout(r,1800));return calibrate()}
   const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
   neutral={roll:avg(rs),pitch:avg(ps)};$('ccount').textContent='GO!';
   await new Promise(r=>setTimeout(r,450));
+  g.hidden=true;gv.pause();gv.srcObject=null;
 }
 
 /* ---------- audio ---------- */
@@ -643,7 +695,7 @@ function update(dt){
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(useFace)readFace(now);
+  if(useFace)readFace();
   if(!document.hidden){update(dt);render();if(S.run)hud()}
   requestAnimationFrame(frame);
 }
