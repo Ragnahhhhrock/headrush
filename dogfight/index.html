@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Headrush: Tunnel Strike</title>
-<meta name="description" content="A space dogfight down a neon tunnel that you fly with your head. Turn your head to aim, nod to climb or dive, open your mouth to fire.">
+<meta name="description" content="A space dogfight down a neon tunnel that you fly with your head. Tilt to roll all the way round the tunnel, nod to lift off the wall, open your mouth to fire.">
 <meta name="theme-color" content="#070b1f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
@@ -87,8 +87,8 @@ a{color:var(--cyan)}
     <h1>TUNNEL STRIKE</h1>
     <p class="tag">Fly a starfighter down a neon tunnel. Your face is the flight stick.</p>
     <div class="how">
-      <div><b>Turn your head</b>Fly left and right</div>
-      <div><b>Nod</b>Chin up to climb, chin down to dive</div>
+      <div><b>Tilt your head</b>Roll the whole tunnel around you, all the way round</div>
+      <div><b>Nod</b>Chin up to lift off the wall, chin down to hug it</div>
       <div style="grid-column:1/-1"><b>Open your mouth</b>Fire lasers for as long as it stays open.</div>
       <div style="grid-column:1/-1"><b>Survive</b>Shoot the drones, dodge their plasma and the red barrier walls, and grab green cells to repair your shield.</div>
     </div>
@@ -99,11 +99,11 @@ a{color:var(--cyan)}
     <div class="opts">
       <label><input type="checkbox" id="flipX"> Flip left/right</label>
       <label><input type="checkbox" id="flipY"> Invert up/down</label>
-      <label><input type="checkbox" id="tilt"> Aim with head tilt</label>
+      <label><input type="checkbox" id="turn"> Roll with head turn</label>
       <label><input type="checkbox" id="blink"> Blink also fires</label>
     </div>
     <p class="err" id="err" hidden></p>
-    <p class="note">Video stays on your device. Nothing is uploaded. Keyboard: arrows or WASD to fly, Space to fire. Touch: drag to fly, it fires while you hold.</p>
+    <p class="note">Video stays on your device. Nothing is uploaded. Keyboard: left/right to roll, up/down to lift, Space to fire. Touch: drag sideways to roll, up/down to lift, it fires while you hold.</p>
     <p class="note"><a href="../">All Headrush games</a></p>
   </div>
 </section>
@@ -173,13 +173,13 @@ const STARS=Array.from({length:90},(_,i)=>[(i*.6180339)%1,(i*.7548776)%1,(i%3)*.
 
 /* ---------- game state ---------- */
 const S={run:false,camz:0,v:7,score:0,wave:1,waveT:0,shield:100,kills:0,inv:0,spawnT:2,barT:6,cellT:14,shake:0,fireT:0,t:0};
-const ship={x:0,y:-.25,vx:0,vy:0,bank:0};
+const ship={x:0,y:-.55,a:-Math.PI/2,r:.55,w:0,bank:0};
 let bullets=[],foes=[],orbs=[],bars=[],cells=[],sparks=[];
 let cam={x:0,y:0,z:0};
 
 function reset(run){
   Object.assign(S,{run,camz:0,v:7,score:0,wave:1,waveT:0,shield:100,kills:0,inv:0,spawnT:run?2.5:1,barT:run?7:4,cellT:15,shake:0,fireT:0});
-  Object.assign(ship,{x:0,y:-.25,vx:0,vy:0,bank:0});
+  Object.assign(ship,{x:0,y:-.55,a:-Math.PI/2,r:.55,w:0,bank:0});
   bullets=[];foes=[];orbs=[];bars=[];cells=[];sparks=[];
 }
 
@@ -188,8 +188,8 @@ const keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 const touch={on:false,x:0,y:0,sx:0,sy:0,ox:0,oy:0};
-cv.addEventListener('pointerdown',e=>{touch.on=true;touch.sx=e.clientX;touch.sy=e.clientY;touch.ox=ship.x;touch.oy=ship.y;touch.x=ship.x;touch.y=ship.y});
-addEventListener('pointermove',e=>{if(!touch.on)return;const k=1/(Math.min(W,H)*.35);touch.x=touch.ox+(e.clientX-touch.sx)*k;touch.y=touch.oy-(e.clientY-touch.sy)*k});
+cv.addEventListener('pointerdown',e=>{touch.on=true;touch.sx=e.clientX;touch.sy=e.clientY;touch.x=0;touch.oy=clamp((.55-ship.r)/.23,-1,1);touch.y=touch.oy});
+addEventListener('pointermove',e=>{if(!touch.on)return;const k=1/(Math.min(W,H)*.3);touch.x=clamp((e.clientX-touch.sx)*k,-1,1);touch.y=clamp(touch.oy-(e.clientY-touch.sy)*k,-1,1)});
 addEventListener('pointerup',()=>touch.on=false);addEventListener('pointercancel',()=>touch.on=false);
 const input={x:0,y:0,fire:false,abs:false};
 
@@ -236,7 +236,7 @@ let blinkHeld=false,blinkBurst=0;
 function faceInput(){
   if(!face.ok){return{x:sm.x,y:sm.y,fire:false}}
   // turn right (in the mirror) => nose moves to image left => yaw goes down
-  let x=$('tilt').checked?-(face.roll-neutral.roll)/.28:-(face.yaw-neutral.yaw)/.22;
+  let x=$('turn').checked?-(face.yaw-neutral.yaw)/.22:-(face.roll-neutral.roll)/.28;
   let y=-(face.pitch-neutral.pitch)/.065; // chin down => pitch up => dive
   if($('flipX').checked)x=-x; if($('flipY').checked)y=-y;
   x=dead(clamp(x,-1,1),.06);y=dead(clamp(y,-1,1),.08);
@@ -334,25 +334,25 @@ function update(dt){
   // input
   if(S.run){
     if(useFace){const f=faceInput();input.x=f.x;input.y=f.y;input.fire=f.fire;input.abs=true}
-    else if(touch.on){input.abs=true;input.x=clamp(touch.x/SHIPR,-1,1);input.y=clamp(touch.y/SHIPR,-1,1);input.fire=true}
+    else if(touch.on){input.abs=true;input.x=touch.x;input.y=touch.y;input.fire=true}
     else{input.abs=false;input.x=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);input.y=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);input.fire=!!keys[' ']}
   }else{ // attract mode: lazy autopilot
-    input.abs=true;input.x=Math.sin(S.t*.7)*.6;input.y=Math.sin(S.t*.5)*.5-.2;input.fire=foes.some(f=>f.z-S.camz<14&&Math.hypot(f.x-ship.x,f.y-ship.y)<.3);
+    input.abs=true;input.x=Math.sin(S.t*.35)*.7;input.y=Math.sin(S.t*.5)*.6;input.fire=foes.some(f=>f.z-S.camz<14&&Math.hypot(f.x-ship.x,f.y-ship.y)<.3);
   }
   if(blinkBurst>0)blinkBurst-=dt;
   // ship: head maps straight to a spot in the tunnel; keys push it around
-  const px=ship.x,py=ship.y;
-  if(input.abs){ship.x+=(input.x*SHIPR-ship.x)*Math.min(1,dt*9);ship.y+=(input.y*SHIPR-ship.y)*Math.min(1,dt*9)}
-  else{ship.x+=input.x*dt*1.6;ship.y+=input.y*dt*1.6}
-  const r=Math.hypot(ship.x,ship.y);if(r>SHIPR){ship.x*=SHIPR/r;ship.y*=SHIPR/r}
-  ship.vx=(ship.x-px)/Math.max(dt,1e-3);ship.vy=(ship.y-py)/Math.max(dt,1e-3);
-  ship.bank+=(clamp(-ship.vx*.6,-.8,.8)-ship.bank)*Math.min(1,dt*8);
+  // ship rides anywhere round the pipe: left/right rolls it round (full 360), up/down lifts it off the wall
+  const wT=input.x*3.4;ship.w+=(wT-ship.w)*Math.min(1,dt*(input.abs?10:6));ship.a+=ship.w*dt;
+  if(input.abs){const rT=.55-input.y*.23;ship.r+=(rT-ship.r)*Math.min(1,dt*9)}
+  else ship.r=clamp(ship.r-input.y*dt*1.1,.32,.78);
+  ship.x=Math.cos(ship.a)*ship.r;ship.y=Math.sin(ship.a)*ship.r;
+  ship.bank+=(clamp(-ship.w*.18,-.6,.6)-ship.bank)*Math.min(1,dt*8);
 
   // flight
   S.v=7+(S.wave-1)*1.1;
   S.camz+=S.v*dt;
   const shipz=S.camz+SHIPD,prevShipz=shipz-S.v*dt;
-  const c=centre(S.camz);cam.z=S.camz;cam.x=c[0]+ship.x*.55;cam.y=c[1]+ship.y*.55+.18;
+  const c=centre(S.camz);cam.z=S.camz;cam.x=c[0]+ship.x*.55-Math.cos(ship.a)*.18;cam.y=c[1]+ship.y*.55-Math.sin(ship.a)*.18;
   if(S.inv>0)S.inv-=dt;if(S.shake>0)S.shake-=dt;
   if(S.run){S.waveT+=dt;if(S.waveT>30){S.waveT=0;S.wave++;flash('WAVE '+S.wave,'Faster drones, more walls');blip(400,900,.3,'triangle',.06)}}
   if(humG&&ac)humG.gain.setTargetAtTime(S.run?.035:0,ac.currentTime,.2);
@@ -428,7 +428,7 @@ function update(dt){
 /* ---------- drawing ---------- */
 function drawSpace(){
   const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
-  g.addColorStop(0,'#1a1450');g.addColorStop(1,BG);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  g.addColorStop(0,'#1a1450');g.addColorStop(1,BG);ctx.fillStyle=g;const m=Math.max(W,H);ctx.fillRect(-m,-m,W+2*m,H+2*m);
 }
 function drawTunnel(){
   const z0=Math.floor(S.camz/RING)*RING+RING,n=Math.ceil(DRAWD/RING);
@@ -515,7 +515,7 @@ function drawBullet(b){
 function drawShip(){
   const p=proj(ship.x,ship.y,S.camz+SHIPD);if(!p)return;
   if(S.inv>0&&Math.sin(S.t*40)>0&&S.run)return;
-  const s=p[2]*.2;ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ship.bank);
+  const s=p[2]*.2;ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ship.bank-ship.a-Math.PI/2);
   // engine glow
   const fl=.8+Math.random()*.4;
   for(const x of[-.32,.32]){const g=ctx.createRadialGradient(x*s,s*.22,0,x*s,s*.22,s*.45*fl);g.addColorStop(0,'#ffffff');g.addColorStop(.3,'#38e1ff');g.addColorStop(1,'rgba(56,225,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x*s,s*.22,s*.45*fl,0,TWO);ctx.fill()}
@@ -534,6 +534,7 @@ function drawShip(){
 function render(){
   ctx.save();
   if(S.shake>0)ctx.translate(rnd(-1,1)*S.shake*18,rnd(-1,1)*S.shake*18);
+  const roll=ship.a+Math.PI/2;ctx.translate(W/2,H/2);ctx.rotate(roll);ctx.translate(-W/2,-H/2);
   drawSpace();drawTunnel();
   const shipz=S.camz+SHIPD,list=[];
   for(const f of foes)list.push([f.z,drawFoe,f]);
@@ -545,7 +546,7 @@ function render(){
   list.sort((a,b)=>b[0]-a[0]);
   for(const [,fn,o] of list)fn(o);
   for(const s of sparks){ctx.globalAlpha=1-s.t/s.life;ctx.fillStyle=s.col;ctx.fillRect(s.x-2,s.y-2,4,4)}
-  ctx.globalAlpha=1;
+  ctx.globalAlpha=1;ctx.restore();ctx.save();
   if(S.inv>.6&&S.run){ctx.fillStyle=`rgba(255,40,60,${Math.min(.3,S.inv-.6)})`;ctx.fillRect(0,0,W,H)}
   // low shield warning edge
   if(S.run&&S.shield<=25){ctx.strokeStyle=`rgba(255,60,60,${.4+.3*Math.sin(S.t*8)})`;ctx.lineWidth=10;ctx.strokeRect(0,0,W,H)}
@@ -570,7 +571,7 @@ function hud(){
 function show(id){for(const p of ['start','calib','over'])$(p).hidden=p!==id}
 function newGame(){
   reset(true);show(null);$('hud').hidden=false;$('cam').hidden=false;video.hidden=!useFace;
-  flash('LAUNCH!',useFace?'Turn to aim, open wide to fire':'Arrows to fly, Space to fire');
+  flash('LAUNCH!',useFace?'Tilt to roll, open wide to fire':'Arrows to roll and lift, Space to fire');
 }
 function gameOver(){
   S.run=false;boom(true);
@@ -596,7 +597,7 @@ $('keys').onclick=()=>{startAudio();useFace=false;newGame()};
 $('again').onclick=()=>{startAudio();newGame()};
 $('recal').onclick=async()=>{await calibrate();newGame()};
 $('menu').onclick=()=>{reset(false);show('start')};
-try{['flipX','flipY','tilt','blink'].forEach(k=>{const el=$(k);el.checked=localStorage.getItem('headrush-df-'+k)==='1';el.onchange=()=>{try{localStorage.setItem('headrush-df-'+k,el.checked?'1':'0')}catch(e){}}})}catch(e){}
+try{['flipX','flipY','turn','blink'].forEach(k=>{const el=$(k);el.checked=localStorage.getItem('headrush-df-'+k)==='1';el.onchange=()=>{try{localStorage.setItem('headrush-df-'+k,el.checked?'1':'0')}catch(e){}}})}catch(e){}
 
 reset(false);
 requestAnimationFrame(frame);
