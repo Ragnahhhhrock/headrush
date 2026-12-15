@@ -35,6 +35,8 @@ a{color:var(--cyan)}
 #cam .lbl{font-size:11px;margin-top:4px;opacity:.85}
 #fire{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:6px;font:12px 'Russo One',system-ui;background:rgba(255,255,255,.12);color:rgba(255,255,255,.6)}
 #fire.on{background:var(--pink);color:#fff}
+#mus{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);min-height:44px;width:44px;padding:0;font-size:20px;border-radius:50%;background:rgba(10,1,24,.6)}
+#mus[aria-pressed=false]{opacity:.45}
 #msg{position:fixed;left:0;right:0;top:30%;text-align:center;font-family:'Russo One',system-ui;font-size:clamp(28px,8vw,56px);color:var(--cyan);text-shadow:0 4px 0 #6a1a8a;pointer-events:none;opacity:0;transition:opacity .25s}
 #msg.on{opacity:1}
 #msg small{display:block;font-size:.42em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
@@ -79,6 +81,7 @@ a{color:var(--cyan)}
   <span id="fire">FIRE</span>
   <div class="lbl" id="camlbl">aim · fire</div>
 </div>
+<button id="mus" class="alt" hidden aria-pressed="true" aria-label="Music on or off">♫</button>
 <div id="msg"></div>
 
 <section class="panel" id="start">
@@ -302,6 +305,20 @@ function boom(big){
   s.connect(f).connect(g).connect(ac.destination);s.start(t)}catch(e){}
 }
 
+/* ---------- music: the Shape Rush anthem, looped during a run ---------- */
+let music=null,musicOn=true,fadeT=0;
+try{musicOn=localStorage.getItem('headrush-df-music')!=='0'}catch(e){}
+function playMusic(){
+  if(!music){music=new Audio('anthem.mp3');music.loop=true;music.preload='auto'}
+  clearInterval(fadeT);music.volume=.75;music.muted=!musicOn;music.currentTime=0;music.play().catch(()=>{});
+}
+function fadeMusic(){
+  if(!music)return;clearInterval(fadeT);
+  fadeT=setInterval(()=>{music.volume=Math.max(0,music.volume-.05);if(music.volume<=0){clearInterval(fadeT);music.pause()}},80);
+}
+function setMusic(on){musicOn=on;$('mus').setAttribute('aria-pressed',on);if(music)music.muted=!on;try{localStorage.setItem('headrush-df-music',on?'1':'0')}catch(e){}}
+$('mus').onclick=()=>setMusic(!musicOn);setMusic(musicOn);
+
 /* ---------- projection ---------- */
 // returns [sx,sy,scale] or null if behind the camera
 function proj(lx,ly,z){
@@ -355,7 +372,7 @@ function update(dt){
   const c=centre(S.camz);cam.z=S.camz;cam.x=c[0]+ship.x*.55-Math.cos(ship.a)*.18;cam.y=c[1]+ship.y*.55-Math.sin(ship.a)*.18;
   if(S.inv>0)S.inv-=dt;if(S.shake>0)S.shake-=dt;
   if(S.run){S.waveT+=dt;if(S.waveT>30){S.waveT=0;S.wave++;flash('WAVE '+S.wave,'Faster drones, more walls');blip(400,900,.3,'triangle',.06)}}
-  if(humG&&ac)humG.gain.setTargetAtTime(S.run?.035:0,ac.currentTime,.2);
+  if(humG&&ac)humG.gain.setTargetAtTime(S.run?(musicOn?.012:.035):0,ac.currentTime,.2);
 
   // spawns
   S.spawnT-=dt;if(S.spawnT<=0){spawnFoe();if(S.wave>2&&Math.random()<.3)spawnFoe();S.spawnT=Math.max(.6,2.2-S.wave*.2)*rnd(.7,1.3)}
@@ -582,17 +599,17 @@ function hud(){
 }
 function show(id){for(const p of ['start','calib','over'])$(p).hidden=p!==id}
 function newGame(){
-  reset(true);show(null);$('hud').hidden=false;$('cam').hidden=false;video.hidden=!useFace;
+  reset(true);show(null);$('hud').hidden=false;$('cam').hidden=false;$('mus').hidden=false;playMusic();video.hidden=!useFace;
   flash('LAUNCH!',useFace?'Tilt to roll, open wide to fire':'Arrows to roll and lift, Space to fire');
 }
 function gameOver(){
-  S.run=false;boom(true);
+  S.run=false;boom(true);fadeMusic();
   const p=proj(ship.x,ship.y,S.camz+SHIPD);if(p)burst(p[0],p[1],'#ffc94a',50,p[2]*.6);
   let best=S.score;try{best=Math.max(S.score,+localStorage.getItem('headrush-dogfight-best')||0);localStorage.setItem('headrush-dogfight-best',best)}catch(e){}
   $('oSc').textContent=S.score;$('oWv').textContent=S.wave;$('oK').textContent=S.kills;$('oBest').textContent=best;
   $('oTag').textContent=S.score>=best&&S.score>0?'New best score!':'The drones got you this time.';
   $('recal').hidden=!useFace;
-  setTimeout(()=>{if(!S.run){show("over");$("hud").hidden=true;$("cam").hidden=true}},1200);
+  setTimeout(()=>{if(!S.run){show("over");$("hud").hidden=true;$("cam").hidden=true;$("mus").hidden=true}},1200);
 }
 $('go').onclick=async()=>{
   startAudio();$('err').hidden=true;show('calib');$('ctitle').textContent='Starting camera…';$('ccount').textContent='';
@@ -609,6 +626,7 @@ $('keys').onclick=()=>{startAudio();useFace=false;newGame()};
 $('again').onclick=()=>{startAudio();newGame()};
 $('recal').onclick=async()=>{await calibrate();newGame()};
 $('menu').onclick=()=>{reset(false);show('start')};
+document.addEventListener('visibilitychange',()=>{if(!music)return;if(document.hidden)music.pause();else if(S.run)music.play().catch(()=>{})});
 try{['flipX','flipY','turn','blink'].forEach(k=>{const el=$(k);el.checked=localStorage.getItem('headrush-df-'+k)==='1';el.onchange=()=>{try{localStorage.setItem('headrush-df-'+k,el.checked?'1':'0')}catch(e){}}})}catch(e){}
 
 reset(false);
