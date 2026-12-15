@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Headrush Glide</title>
+<meta name="description" content="A wingsuit glider you fly with your face. Tilt your head to bank, chin down to dive, chin up to pull up, open your mouth to boost. Fly through rings, ride updrafts, don't hit the ground.">
+<meta name="theme-color" content="#2a3f8f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fff;--pink:#ff5a3c;--sun:#ffd65a;--night:#15214f;--cyan:#38e1ff}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:var(--night);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+h1,h2,.d{font-family:'Russo One',system-ui,sans-serif;font-weight:400}
+canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button{font:inherit;font-family:'Russo One',system-ui,sans-serif;font-size:18px;min-height:52px;padding:0 24px;border-radius:14px;border:0;cursor:pointer;color:#15214f;background:var(--sun);box-shadow:0 5px 0 #c4880f}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #c4880f}
+button.alt{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+a{color:var(--cyan)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#hud .lbl{font-size:12px;opacity:.85}
+#hud .d{font-size:26px;line-height:1}
+#alt{text-align:center}#alt .d{font-size:44px;color:var(--sun)}
+#alt.low .d{color:#ff4b4b}
+#rg{font-size:12px;margin-top:4px;color:var(--cyan);font-family:'Russo One',system-ui}
+#dist{text-align:right}
+#cam{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:92px;pointer-events:none}
+#cam video{width:92px;height:69px;object-fit:cover;border-radius:10px;transform:scaleX(-1);border:3px solid #ff4b4b;background:#000;display:block}
+#cam.ok video{border-color:#3dff8b}
+.bar{height:8px;border-radius:4px;background:rgba(0,0,0,.45);margin-top:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;background:var(--cyan)}
+#sb i{width:8px;left:calc(50% - 4px);background:#fff}
+#tb i{left:50%;width:0}
+#bb i{left:0;width:0;background:var(--pink)}
+#cam .lbl{font-size:11px;margin-top:4px;opacity:.85}
+#bst{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:84px;height:84px;border-radius:50%;padding:0;background:var(--pink);color:#fff;box-shadow:0 5px 0 #a8321c;font-size:15px}
+#msg{position:fixed;left:0;right:0;top:30%;text-align:center;font-family:'Russo One',system-ui;font-size:clamp(28px,8vw,56px);color:var(--sun);text-shadow:0 4px 0 #c43a1c;pointer-events:none;opacity:0;transition:opacity .25s}
+#msg.on{opacity:1}
+#msg small{display:block;font-size:.45em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(180deg,rgba(21,33,79,.45),rgba(21,33,79,.92) 60%);overflow-y:auto}
+.card{width:min(460px,100%);text-align:center}
+.card h1{font-size:clamp(40px,12vw,68px);line-height:1.02;color:var(--sun);text-shadow:0 5px 0 var(--pink),0 10px 24px rgba(0,0,0,.5);transform:skewX(-8deg)}
+.card h2{font-size:30px;line-height:1.1;color:var(--sun)}
+.tag{margin:10px 0 20px;opacity:.92}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 22px;text-align:left}
+.how div{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.3}
+.how b{display:block;font-family:'Russo One',system-ui;font-weight:400;font-size:16px;color:var(--cyan)}
+.btns{display:grid;gap:12px}
+.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:18px;font-size:14px;opacity:.9}
+.opts label{display:flex;align-items:center;gap:8px;min-height:44px}
+.opts input{width:20px;height:20px;accent-color:var(--pink)}
+.note{font-size:13px;opacity:.75;margin-top:14px}
+#guide{position:relative;width:min(300px,72vw);aspect-ratio:4/3;margin:16px auto 0;border-radius:16px;overflow:hidden;border:4px solid #ff4b4b;background:#000;transition:border-color .2s}
+#guide.ok{border-color:#3dff8b}
+#guide video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#guide svg{position:absolute;inset:0;width:100%;height:100%}
+#guide .ln{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:12 9;opacity:.9;transition:stroke .2s}
+#guide.ok .ln{stroke:#3dff8b;stroke-dasharray:none}
+.err{color:#ffb0b0;font-size:14px;margin-top:12px}
+.big{font-family:'Russo One',system-ui;font-size:64px;line-height:1;color:var(--sun);margin:8px 0 0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 22px}
+.stats>div{background:rgba(255,255,255,.1);border-radius:12px;padding:12px}
+.stats .d{font-size:28px;color:var(--sun)}
+</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+
+<div id="hud" hidden>
+  <div><div class="lbl">Speed</div><div class="d"><span id="spd">0</span><small style="font-size:13px"> km/h</small></div></div>
+  <div id="alt"><div class="lbl">Altitude</div><div class="d"><span id="am">0</span><small style="font-size:16px">m</small></div><div id="rg"></div></div>
+  <div id="dist"><div class="lbl">Distance</div><div class="d"><span id="km">0.0</span><small style="font-size:13px"> km</small></div></div>
+</div>
+<div id="cam" hidden>
+  <video id="v" playsinline muted autoplay></video>
+  <div class="bar" id="sb"><i></i></div>
+  <div class="bar" id="tb"><i></i></div>
+  <div class="bar" id="bb"><i></i></div>
+  <div class="lbl" id="camlbl">bank · dive · boost</div>
+</div>
+<button id="bst" hidden aria-label="Boost">BOOST</button>
+<div id="msg"></div>
+
+<section class="panel" id="start">
+  <div class="card">
+    <h1>HEADRUSH<br>GLIDE</h1>
+    <p class="tag">A wingsuit flight you steer with your face.</p>
+    <div class="how">
+      <div><b>Tilt your head</b>Bank left or right</div>
+      <div><b>Chin down</b>Dive and pick up speed</div>
+      <div><b>Chin up</b>Pull up, trading speed for height</div>
+      <div><b>Open your mouth</b>Jet boost while the bar lasts</div>
+      <div style="grid-column:1/-1"><b>Fly the rings</b>Blue rings add speed. Gold rings are updrafts that lift you higher. Dodge the rock spires and don't touch the ground.</div>
+    </div>
+    <div class="btns">
+      <button id="go">Start camera</button>
+      <button class="alt" id="keys">Play without camera</button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="flipS"> Flip banking</label>
+      <label><input type="checkbox" id="flipT"> Swap dive and pull up</label>
+    </div>
+    <p class="err" id="err" hidden></p>
+    <p class="note">Video stays on your device. Nothing is uploaded.<br>No camera: arrows or WASD, Space to boost, or drag on the screen.<br><a href="../">Back to Headrush racing</a></p>
+  </div>
+</section>
+
+<section class="panel" id="calib" hidden>
+  <div class="card">
+    <h2 id="ctitle">Loading face tracker…</h2>
+    <p class="tag" id="ctext">Hold your phone, or sit facing your webcam, at eye level about an arm's length away.</p>
+    <div id="guide" hidden>
+      <video id="gv" playsinline muted autoplay></video>
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <path fill="rgba(10,14,40,.55)" fill-rule="evenodd" d="M0 0H400V300H0Z M128 122a72 96 0 1 0 144 0a72 96 0 1 0 -144 0Z"/>
+        <ellipse class="ln" cx="200" cy="122" rx="72" ry="96"/>
+        <path class="ln" d="M70 300 C78 262 124 240 166 232 M330 300 C322 262 276 240 234 232"/>
+      </svg>
+    </div>
+    <div class="big" id="ccount"></div>
+  </div>
+</section>
+
+<section class="panel" id="over" hidden>
+  <div class="card">
+    <h2 id="otitle">Crashed</h2>
+    <p class="tag" id="oWhy"></p>
+    <div class="stats">
+      <div><div class="lbl">Distance</div><div class="d" id="oKm">0</div></div>
+      <div><div class="lbl">Rings</div><div class="d" id="oRg">0</div></div>
+      <div><div class="lbl">Top speed</div><div class="d" id="oTop">0</div></div>
+      <div><div class="lbl">Best distance</div><div class="d" id="oBest">0</div></div>
+    </div>
+    <div class="btns">
+      <button id="again">Fly again</button>
+      <button class="alt" id="recal">Recalibrate face</button>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const $=id=>document.getElementById(id);
+const cv=$('g'),ctx=cv.getContext('2d'),video=$('v');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=Math.random,rr=(a,b)=>a+rnd()*(b-a);
+const hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
+
+/* ---------- world constants (metres, seconds) ---------- */
+const TRIM=42,VMIN=16,VMAX=95,START_ALT=380,RING_R=12,CAM_BACK=18,CAM_UP=4,
+  OBJ_DRAW=1700,GROUND_DRAW=5000,BAND=60,CELL=120,PATCH_DRAW=1300;
+const PAL={sky:['#15214f','#3a5bb5','#8fb7ef','#ffd9b0'],fog:'#d9c8d8',ridge1:'#7c86c4',ridge2:'#55609e',
+  fields:['#7fae4a','#94bb52','#6a9c44','#c9b458','#a6c25e','#5f8f3e'],line:'rgba(40,60,30,.35)'};
+
+/* colour helpers */
+const RGB={};
+const rgb=h=>RGB[h]||(RGB[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+const mix=(a,b,t)=>{t=clamp(t,0,1);const x=rgb(a),y=rgb(b);return`rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')})`};
+
+let W=0,H=0,DPR=1,F=600;
+function resize(){
+  DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);
+  F=Math.min(H*.85,W*1.1);
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- state ---------- */
+const S={run:false,px:0,py:START_ALT,pz:0,vx:0,v:TRIM,bank:0,pitch:0,boost:1,boosting:false,lift:0,rings:0,top:0,
+  nextRingZ:300,chainId:0,spawnZ:0,cloudT:0};
+let rings=[],trees=[],spires=[],clouds=[],bursts=[];
+const input={steer:0,thr:0,boost:false};
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+const touch={on:false,x0:0,y0:0,s:0,t:0,boost:false};
+cv.addEventListener('pointerdown',e=>{touch.on=true;touch.x0=e.clientX;touch.y0=e.clientY;touch.s=touch.t=0});
+addEventListener('pointermove',e=>{if(!touch.on)return;touch.s=clamp((e.clientX-touch.x0)/70,-1,1);touch.t=clamp((e.clientY-touch.y0)/70,-1,1)});
+addEventListener('pointerup',()=>{touch.on=false;touch.s=touch.t=0});
+addEventListener('pointercancel',()=>{touch.on=false;touch.s=touch.t=0});
+const bst=$('bst');
+bst.addEventListener('pointerdown',e=>{e.stopPropagation();touch.boost=true});
+bst.addEventListener('pointerup',()=>{touch.boost=false});bst.addEventListener('pointerleave',()=>{touch.boost=false});
+
+/* ---------- face tracking (shared with the racer) ---------- */
+let lm=null,useFace=false,lastVT=-1,lastRun=0,lastTs=0,errs=0,delegate='GPU',swapping=false,FL=null,FS=null,
+  neutral={roll:0,pitch:.55},face={ok:false,roll:0,pitch:0,jaw:0,lost:0,seq:0,cx:.5,cy:.5,h:0};
+const sm={s:0,t:0},gv=$('gv');
+async function startCamera(){
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  video.srcObject=st;await video.play();
+}
+function makeLm(d){return FL.createFromOptions(FS,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true})}
+async function loadModel(){
+  if(lm)return;
+  if(!FL){const m=await import(MP+'/vision_bundle.mjs');FL=m.FaceLandmarker;FS=await m.FilesetResolver.forVisionTasks(MP+'/wasm')}
+  try{lm=await makeLm('GPU');delegate='GPU'}catch(e){console.warn('Glide: GPU face tracker failed, using CPU',e);lm=await makeLm('CPU');delegate='CPU'}
+}
+async function useCPU(why){
+  if(swapping||delegate==='CPU'||!FL)return;swapping=true;console.warn('Glide: switching face tracker to CPU:',why);
+  const old=lm;lm=null;
+  try{lm=await makeLm('CPU');delegate='CPU';errs=0;try{old.close()}catch(e){}}catch(e){lm=old}
+  swapping=false;
+}
+function readFace(){
+  if(!lm||video.readyState<2)return;
+  const vt=video.currentTime,n=performance.now();
+  if(vt===lastVT&&n-lastRun<40)return;
+  lastVT=vt;lastRun=n;
+  const ts=Math.max(Math.round(n),lastTs+1);lastTs=ts;
+  let r;try{r=lm.detectForVideo(video,ts);errs=0}catch(e){if(++errs===1)console.warn('Glide: face tracker error',e);if(errs>=5)useCPU('errors');return}
+  face.seq++;
+  const L=r.faceLandmarks&&r.faceLandmarks[0];
+  if(!L){face.ok=false;face.lost++;return}
+  const a=L[33],b=L[263],nn=L[1],t=L[10],c=L[152],vw=video.videoWidth||4,vh=video.videoHeight||3;
+  face.roll=Math.atan2((b.y-a.y)*vh,(b.x-a.x)*vw);
+  face.pitch=(nn.y-t.y)/((c.y-t.y)||1);
+  face.cx=(t.x+c.x)/2;face.cy=(t.y+c.y)/2;face.h=c.y-t.y;
+  const bs=r.faceBlendshapes&&r.faceBlendshapes[0];
+  face.jaw=bs?(bs.categories.find(k=>k.categoryName==='jawOpen')||{score:0}).score:0;
+  face.ok=true;face.lost=0;
+}
+const dead=(v,d)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
+function faceInput(){
+  if(!face.ok){sm.s*=.85;sm.t*=.85;return{steer:sm.s,thr:sm.t,boost:false}}
+  let s=-(face.roll-neutral.roll)/0.30, t=(face.pitch-neutral.pitch)/0.07;
+  if($('flipS').checked)s=-s; if($('flipT').checked)t=-t;
+  s=dead(clamp(s,-1,1),.1);t=dead(clamp(t,-1,1),.12);
+  sm.s+=(s-sm.s)*.4;sm.t+=(t-sm.t)*.4;
+  return{steer:sm.s,thr:sm.t,boost:face.jaw>.45};
+}
+function faceHint(){
+  if(!face.ok)return 'Can’t see your face yet. Fit your head inside the outline, with light on your face.';
+  if(face.h<.22)return 'Move a little closer.';
+  if(face.h>.8)return 'Move back a little.';
+  if(Math.abs(face.cx-.5)>.18||Math.abs(face.cy-.43)>.2)return 'Centre your face in the outline.';
+  return '';
+}
+async function calibrate(){
+  const tick=()=>new Promise(r=>requestAnimationFrame(r)),g=$('guide');
+  show('calib');$('ccount').textContent='';
+  gv.srcObject=video.srcObject;gv.play().catch(()=>{});g.hidden=false;g.classList.remove('ok');
+  const t0=performance.now();let rs,ps;
+  for(;;){
+    $('ctitle').textContent='Line up your face';
+    let good=0;
+    while(good<15){
+      await tick();const h=faceHint(),ok=face.ok&&!h;
+      $('ctext').textContent=h||'Hold still…';g.classList.toggle('ok',ok);good=ok?good+1:0;
+      if(!face.ok&&delegate==='GPU'&&performance.now()-t0>4000)useCPU('no face found');
+    }
+    $('ctitle').textContent='Look straight at the screen';$('ctext').textContent='Keep your head level and relaxed. This sets your neutral position.';
+    rs=[];ps=[];let seq=face.seq,lost=false;
+    for(let k=3;k>0&&!lost;k--){$('ccount').textContent=k;
+      const end=performance.now()+1000;
+      while(performance.now()<end){await tick();
+        if(face.seq!==seq){seq=face.seq;if(face.ok&&k<3){rs.push(face.roll);ps.push(face.pitch)}}
+        g.classList.toggle('ok',face.ok);if(face.lost>12){lost=true;break}
+      }
+    }
+    $('ccount').textContent='';
+    if(!lost&&rs.length>=5)break;
+  }
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  neutral={roll:avg(rs),pitch:avg(ps)};$('ccount').textContent='JUMP!';
+  await new Promise(r=>setTimeout(r,450));
+  g.hidden=true;gv.pause();gv.srcObject=null;
+}
+
+/* ---------- audio: wind + chimes ---------- */
+let ac=null,wind=null,wf=null;
+function startAudio(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    if(wind)return;
+    const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+    wf=ac.createBiquadFilter();wf.type='bandpass';wf.frequency.value=500;wf.Q.value=.8;
+    wind=ac.createGain();wind.gain.value=0;src.connect(wf).connect(wind).connect(ac.destination);src.start();
+  }catch(e){}
+}
+function windSound(){if(!wind)return;const t=ac.currentTime,k=(S.v-VMIN)/(VMAX-VMIN);
+  wind.gain.setTargetAtTime(S.run?.04+k*.12:0,t,.15);wf.frequency.setTargetAtTime(300+k*900+(S.boosting?400:0),t,.1)}
+function chime(f){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.45);
+  const o2=ac.createOscillator();o2.type='triangle';o2.frequency.value=f*1.5;o2.connect(g);o2.start(t+.08);o2.stop(t+.45)}catch(e){}}
+
+/* ---------- world spawning ---------- */
+function spawnChain(){
+  // predict where the flyer will be when they reach the chain, so chains stay reachable
+  const dz=S.nextRingZ-S.pz,tt=dz/Math.max(S.v,25);
+  let x=S.px+S.vx*tt*.3+rr(-70,70),y=clamp(S.py-5*tt+rr(-25,20),22,520);
+  const n=5+Math.floor(rnd()*4),dx=rr(-22,22),dy=rr(-14,8),id=++S.chainId;
+  for(let i=0;i<n;i++){
+    x+=dx+rr(-8,8);y=clamp(y+dy+rr(-5,5),20,540);
+    rings.push({x,y,z:S.nextRingZ,gold:i===n-1,id,hit:false,miss:false,t:0});
+    S.nextRingZ+=70;
+  }
+  S.nextRingZ+=rr(160,320);
+}
+function spawnScenery(z){
+  // trees and the odd rock spire in a 40 m slice of ground around the flyer
+  for(let i=0;i<5;i++)trees.push({x:S.px+rr(-700,700),z:z+rr(0,40),h:rr(10,18),c:rnd()<.2?'#2f6a3a':'#24563a'});
+  if(rnd()<.075){
+    const h=rr(90,260),r=h*rr(.18,.28),x=S.px+rr(-260,260);
+    // keep spires off the next ring chain
+    if(!rings.some(g=>Math.abs(g.z-z)<r+40&&Math.abs(g.x-x)<r+30))spires.push({x,z,h,r});
+  }
+  if(rnd()<.12)clouds.push({x:S.px+rr(-700,700),y:rr(60,560),z:z+rr(0,40),r:rr(35,90),seed:rnd()*100});
+}
+function resetWorld(){
+  rings=[];trees=[];spires=[];clouds=[];bursts=[];
+  Object.assign(S,{px:0,py:START_ALT,pz:0,vx:0,v:TRIM,bank:0,pitch:0,boost:1,boosting:false,lift:0,rings:0,top:0,nextRingZ:260,spawnZ:0});
+  while(S.spawnZ<OBJ_DRAW){spawnScenery(S.spawnZ);S.spawnZ+=40}
+}
+
+/* ---------- simulation ---------- */
+function autopilot(){
+  const g=rings.find(r=>r.z>S.pz+5&&!r.miss);
+  if(!g)return{steer:0,thr:0,boost:false};
+  const ahead=Math.max(1,(g.z-S.pz)/S.v);
+  return{steer:clamp((g.x-S.px)/(ahead*S.v*.5+10),-1,1),thr:clamp((S.py-g.y)/(ahead*14+10),-1,1),boost:false};
+}
+function readInput(){
+  let s=0,t=0,b=false,k=false;
+  if(keys.arrowleft||keys.a){s-=1;k=true}if(keys.arrowright||keys.d){s+=1;k=true}
+  if(keys.arrowdown||keys.s){t+=1;k=true}if(keys.arrowup||keys.w){t-=1;k=true}
+  if(keys[' ']){b=true;k=true}
+  if(k)return{steer:s,thr:t,boost:b};
+  if(touch.on||touch.boost)return{steer:touch.s,thr:touch.t,boost:touch.boost};
+  if(useFace)return faceInput();
+  return{steer:0,thr:0,boost:false};
+}
+function update(dt){
+  const inp=S.run?readInput():autopilot();Object.assign(input,inp);
+  S.bank+=(inp.steer*.85-S.bank)*Math.min(1,dt*4.5);
+  S.pitch+=(inp.thr-S.pitch)*Math.min(1,dt*5);
+  const p=S.pitch;
+  S.boosting=inp.boost&&S.boost>0;
+  if(S.boosting)S.boost=Math.max(0,S.boost-dt*.35);else S.boost=Math.min(1,S.boost+dt*.05);
+  // speed: diving gains, pulling up bleeds, drag pulls back to trim
+  let dv=p*16-(S.v-TRIM)*.3+(S.boosting?16:0);
+  if(p<0)dv+=p*9;
+  S.v=clamp(S.v+dv*dt,VMIN,VMAX);
+  // vertical: base sink, dive adds sink, pull-up converts speed into climb, stall below 24 m/s
+  let vy=-5;
+  if(p>0)vy-=p*S.v*.45;else vy+=-p*Math.max(0,S.v-20)*.6;
+  if(S.v<24)vy-=(24-S.v)*.9;
+  if(S.boosting)vy+=3;
+  S.lift*=Math.exp(-dt*1.6);
+  S.py+=(vy+S.lift)*dt;
+  S.vx=S.v*S.bank*.55;
+  const z0=S.pz;S.px+=S.vx*dt;S.pz+=S.v*dt;
+  S.top=Math.max(S.top,S.v);
+  // rings
+  for(const g of rings){
+    if(g.hit||g.miss||g.z>S.pz||g.z<=z0)continue;
+    const d=Math.hypot(S.px-g.x,S.py-g.y);
+    if(d<RING_R){g.hit=true;S.rings++;S.v=Math.min(VMAX,S.v+6);bursts.push({x:g.x,y:g.y,z:g.z,t:0,gold:g.gold});
+      if(g.gold){S.lift+=34;S.boost=Math.min(1,S.boost+.25);if(S.run){chime(880);flash('UPDRAFT!','+ height')}}
+      else if(S.run)chime(660);
+    }else g.miss=true;
+  }
+  // collisions
+  if(S.py<=0)return crash('You hit the ground.');
+  for(const s of spires){
+    if(Math.abs(s.z-S.pz)>s.r||S.py>s.h)continue;
+    const rad=s.r*(1-.75*S.py/s.h)*.85;
+    if(Math.hypot(S.px-s.x,S.pz-s.z)<rad)return crash('You clipped a rock spire.');
+  }
+  if(S.run&&S.py<30&&!S.warned){S.warned=true;flash('PULL UP!','chin up')}
+  if(S.py>45)S.warned=false;
+  // stream the world
+  while(S.spawnZ<S.pz+OBJ_DRAW){spawnScenery(S.spawnZ);S.spawnZ+=40}
+  while(S.nextRingZ<S.pz+1300)spawnChain();
+  const cut=S.pz-CAM_BACK-5;
+  rings=rings.filter(g=>g.z>cut);trees=trees.filter(t=>t.z>cut&&Math.abs(t.x-S.px)<900);
+  spires=spires.filter(t=>t.z+t.r>cut);clouds=clouds.filter(t=>t.z+t.r>cut);
+  bursts=bursts.filter(b=>(b.t+=dt)<.6);
+}
+function crash(why){
+  if(!S.run){resetWorld();return}
+  finish(why);
+}
+
+/* ---------- rendering ---------- */
+let cam={x:0,y:0,z:0};
+function proj(x,y,z){const dz=z-cam.z;if(dz<1)return null;const s=F/dz;return{x:(x-cam.x)*s,y:-(y-cam.y)*s,s,dz}}
+const fogA=dz=>clamp(1-Math.pow(dz/OBJ_DRAW,2),0,1);
+function drawSky(R){
+  const g=ctx.createLinearGradient(0,-H*.9,0,0);PAL.sky.forEach((c,i)=>g.addColorStop(i/3,c));
+  ctx.fillStyle=g;ctx.fillRect(-R,-R*1.6,2*R,R*1.6+1);
+  // sun
+  const sx=W*.22-cam.x*.01,sy=-H*.16;
+  const sg=ctx.createRadialGradient(sx,sy,0,sx,sy,H*.25);sg.addColorStop(0,'rgba(255,250,220,.95)');sg.addColorStop(.12,'rgba(255,235,180,.8)');sg.addColorStop(1,'rgba(255,200,150,0)');
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sx,sy,H*.25,0,7);ctx.fill();
+  // far ridges with a touch of parallax
+  ridge(R,-cam.x*.04,H*.11,PAL.ridge1,.0042,1);
+  ridge(R,-cam.x*.09,H*.06,PAL.ridge2,.009,2);
+}
+function ridge(R,off,h,col,f,seed){
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-R,2);
+  for(let x=-R;x<=R;x+=8){const u=(x-off)*f;
+    const y=-h*(.55+.25*Math.sin(u+seed)+.15*Math.sin(u*2.7+seed*3)+.08*Math.sin(u*6.1));
+    ctx.lineTo(x,Math.min(0,y))}
+  ctx.lineTo(R,2);ctx.closePath();ctx.fill();
+  if(seed===1){ // snow on the high ridge
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();let on=false;
+    for(let x=-R;x<=R;x+=8){const u=(x-off)*f,y=-h*(.55+.25*Math.sin(u+seed)+.15*Math.sin(u*2.7+seed*3)+.08*Math.sin(u*6.1));
+      if(y<-h*.78){if(!on){ctx.moveTo(x,-h*.78);on=true}ctx.lineTo(x,y)}else if(on){ctx.lineTo(x,-h*.78);on=false}}
+    ctx.fill();
+  }
+}
+function drawGround(R){
+  const camY=Math.max(cam.y,1);
+  ctx.fillStyle=PAL.fog;ctx.fillRect(-R,0,2*R,R*2);
+  const kFar=Math.floor((cam.z+GROUND_DRAW)/BAND),kNear=Math.floor((cam.z+1.5)/BAND);
+  for(let k=kFar;k>=kNear;k--){
+    const dz1=Math.max(k*BAND-cam.z,1.5),dz2=(k+1)*BAND-cam.z;if(dz2<=1.5)continue;
+    const y1=Math.min(camY*F/dz1,R*2),y2=camY*F/dz2;if(y1-y2<.3&&dz2>PATCH_DRAW)continue;
+    const fog=clamp(dz2/GROUND_DRAW*1.6,0,1);
+    if(dz2>PATCH_DRAW){ctx.fillStyle=mix(PAL.fields[k%3],PAL.fog,fog);ctx.fillRect(-R,y2,2*R,y1-y2+.6);continue}
+    // patchwork fields: one quad per cell
+    const xr1=R*dz1/F,xr2=R*dz2/F,xr=Math.max(xr1,xr2);
+    const i0=Math.floor((cam.x-xr)/CELL),i1=Math.ceil((cam.x+xr)/CELL);
+    if(i1-i0>60){ctx.fillStyle=mix(PAL.fields[k%3],PAL.fog,fog);ctx.fillRect(-R,y2,2*R,y1-y2+.6);continue}
+    const s1=F/dz1,s2=F/dz2;
+    for(let i=i0;i<i1;i++){
+      const xa=(i*CELL-cam.x),xb=((i+1)*CELL-cam.x);
+      ctx.fillStyle=mix(PAL.fields[Math.floor(hash(i,k)*PAL.fields.length)],PAL.fog,fog);
+      ctx.beginPath();ctx.moveTo(xa*s2,y2);ctx.lineTo(xb*s2+.6,y2);ctx.lineTo(xb*s1+.6,y1+.6);ctx.lineTo(xa*s1,y1+.6);ctx.closePath();ctx.fill();
+    }
+  }
+}
+function drawTree(t){const p=proj(t.x,0,t.z);if(!p)return;const h=t.h*p.s,w=h*.42;if(h<.8)return;
+  ctx.globalAlpha=fogA(p.dz);ctx.fillStyle=t.c;ctx.beginPath();ctx.moveTo(p.x,p.y-h);ctx.lineTo(p.x+w,p.y);ctx.lineTo(p.x-w,p.y);ctx.closePath();ctx.fill();
+  if(h>6){ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(p.x,p.y-h);ctx.lineTo(p.x-w,p.y);ctx.lineTo(p.x-w*.2,p.y);ctx.closePath();ctx.fill()}
+  ctx.globalAlpha=1}
+function drawSpire(sp){const b=proj(sp.x,0,sp.z);if(!b)return;const top=-sp.h*b.s+b.y,r=sp.r*b.s;
+  ctx.globalAlpha=fogA(b.dz);
+  ctx.fillStyle='#8a6a72';ctx.beginPath();ctx.moveTo(b.x-r,b.y);ctx.lineTo(b.x+r,b.y);ctx.lineTo(b.x+r*.25,top);ctx.lineTo(b.x-r*.25,top);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b38e8a';ctx.beginPath();ctx.moveTo(b.x-r,b.y);ctx.lineTo(b.x-r*.1,b.y);ctx.lineTo(b.x,top);ctx.lineTo(b.x-r*.25,top);ctx.closePath();ctx.fill();
+  const sc=top+(b.y-top)*.16,rs=r*(.25+.75*.16);
+  ctx.fillStyle='#f4f6ff';ctx.beginPath();ctx.moveTo(b.x-r*.25,top);ctx.lineTo(b.x+r*.25,top);ctx.lineTo(b.x+rs,sc);ctx.lineTo(b.x+rs*.3,sc-r*.06);ctx.lineTo(b.x-rs*.4,sc+r*.05);ctx.lineTo(b.x-rs,sc);ctx.closePath();ctx.fill();
+  ctx.globalAlpha=1}
+function drawCloud(c){const p=proj(c.x,c.y,c.z);if(!p)return;const r=c.r*p.s;if(r<1)return;
+  ctx.globalAlpha=fogA(p.dz)*clamp(p.dz/40,0,1)*.85;ctx.fillStyle='#fff';
+  for(let i=0;i<5;i++){const a=hash(c.seed,i);ctx.beginPath();ctx.ellipse(p.x+(i-2)*r*.38,p.y+(a-.5)*r*.3,r*(.45+a*.3),r*(.3+a*.15),0,0,7);ctx.fill()}
+  ctx.globalAlpha=1}
+function drawRing(g,now){const p=proj(g.x,g.y,g.z);if(!p||g.hit)return;const r=RING_R*p.s;if(r<1)return;
+  const target=!g.miss&&g===nextRing;
+  ctx.globalAlpha=fogA(p.dz)*(g.miss?.35:1);
+  ctx.lineWidth=Math.max(2,1.8*p.s);
+  if(target){ctx.strokeStyle='rgba(255,255,255,'+(.35+.25*Math.sin(now/120))+')';ctx.lineWidth+=Math.max(4,p.s*1.6);ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke();ctx.lineWidth=Math.max(2,1.8*p.s)}
+  ctx.strokeStyle=g.gold?'#ffc93a':'#38c8ff';ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke();
+  ctx.strokeStyle=g.gold?'#fff1a8':'#c8f4ff';ctx.lineWidth=Math.max(1,.5*p.s);ctx.beginPath();ctx.arc(p.x,p.y,r-.5*p.s,Math.PI*1.1,Math.PI*1.7);ctx.stroke();
+  ctx.globalAlpha=1}
+function drawBurst(b){const p=proj(b.x,b.y,b.z);if(!p)return;const k=b.t/.6;
+  ctx.globalAlpha=1-k;ctx.strokeStyle=b.gold?'#ffe27a':'#9eeaff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,RING_R*p.s*(1+k*.8),0,7);ctx.stroke();ctx.globalAlpha=1}
+function drawFlyer(now){
+  // original wingsuit flyer seen from behind, scaled to its world size
+  const p=proj(S.px,S.py,S.pz);if(!p)return;const u=p.s*1.35;
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(S.bank);ctx.scale(1,1-S.pitch*.12);
+  // shadow-ish outline
+  ctx.fillStyle='rgba(10,20,50,.35)';wing(u*1.06,.04*u);
+  const fl=Math.sin(now/90)*.03;
+  ctx.fillStyle='#ff6a2b';wing(u,0,fl);
+  // stripes
+  ctx.fillStyle='#ffd65a';ctx.beginPath();ctx.moveTo(-.95*u,-.06*u);ctx.lineTo(-.55*u,.02*u);ctx.lineTo(-.6*u,.08*u);ctx.lineTo(-1*u,-.02*u+fl*u);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(.95*u,-.06*u);ctx.lineTo(.55*u,.02*u);ctx.lineTo(.6*u,.08*u);ctx.lineTo(1*u,-.02*u+fl*u);ctx.closePath();ctx.fill();
+  // body + legs
+  ctx.fillStyle='#1d2a5c';ctx.beginPath();ctx.ellipse(0,.08*u,.13*u,.3*u,0,0,7);ctx.fill();
+  // helmet
+  ctx.fillStyle='#f4f6ff';ctx.beginPath();ctx.arc(0,-.26*u,.12*u,0,7);ctx.fill();
+  ctx.fillStyle='#38e1ff';ctx.beginPath();ctx.arc(0,-.26*u,.12*u,Math.PI*.15,Math.PI*.85);ctx.fill();
+  if(S.boosting){ // jet glow at the feet
+    const g=ctx.createRadialGradient(0,.55*u,0,0,.55*u,.4*u);g.addColorStop(0,'rgba(255,250,200,.95)');g.addColorStop(.4,'rgba(255,120,40,.7)');g.addColorStop(1,'rgba(255,60,20,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,.55*u,.4*u*(1+.15*Math.sin(now/30)),0,7);ctx.fill();
+  }
+  ctx.restore();
+}
+function wing(u,dy=0,fl=0){ctx.beginPath();
+  ctx.moveTo(0,-.2*u+dy);ctx.lineTo(1*u,-.08*u+fl*u+dy);ctx.lineTo(.92*u,.02*u+fl*u+dy);ctx.lineTo(.32*u,.22*u+dy);ctx.lineTo(.2*u,.6*u+dy);ctx.lineTo(0,.46*u+dy);
+  ctx.lineTo(-.2*u,.6*u+dy);ctx.lineTo(-.32*u,.22*u+dy);ctx.lineTo(-.92*u,.02*u-fl*u+dy);ctx.lineTo(-1*u,-.08*u-fl*u+dy);ctx.closePath();ctx.fill()}
+let nextRing=null;
+function render(now){
+  cam.x+=((S.px-S.vx*.04)-cam.x)*.3;cam.y=S.py+CAM_UP;cam.z=S.pz-CAM_BACK;
+  if(!cam.init){cam.x=S.px;cam.init=1}
+  nextRing=rings.find(r=>r.z>S.pz&&!r.hit&&!r.miss);
+  const R=Math.hypot(W,H),cy=H*(.36-S.pitch*.07);
+  ctx.save();ctx.translate(W/2,cy);ctx.rotate(-S.bank*.55);
+  drawSky(R);drawGround(R);
+  const list=[];
+  for(const t of trees)list.push([t.z,drawTree,t]);
+  for(const s of spires)list.push([s.z,drawSpire,s]);
+  for(const c of clouds)list.push([c.z,drawCloud,c]);
+  for(const g of rings)list.push([g.z,drawRing,g]);
+  for(const b of bursts)list.push([b.z,drawBurst,b]);
+  list.push([S.pz,drawFlyer,null]);
+  list.sort((a,b)=>b[0]-a[0]);
+  for(const [z,fn,o] of list){if(z-cam.z>OBJ_DRAW)continue;fn===drawFlyer?drawFlyer(now):fn(o,now)}
+  ctx.restore();
+  // inside a cloud: white-out
+  let fogIn=0;for(const c of clouds){const d=Math.hypot(c.x-S.px,(c.y-S.py)*1.6,c.z-S.pz);if(d<c.r)fogIn=Math.max(fogIn,1-d/c.r)}
+  if(fogIn>0){ctx.fillStyle=`rgba(255,255,255,${fogIn*.75})`;ctx.fillRect(0,0,W,H)}
+  // low-altitude warning vignette
+  if(S.run&&S.py<40){const k=(1-S.py/40)*.5;const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(255,40,40,0)');g.addColorStop(1,`rgba(255,40,40,${k})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  // speed streaks
+  if(S.v>60){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;const n=Math.floor((S.v-60)/4);
+    for(let i=0;i<n;i++){const a=hash(i,Math.floor(now/60))*Math.PI*2,r0=Math.min(W,H)*(.35+hash(i,3)*.3),r1=r0+40+S.v;
+      ctx.beginPath();ctx.moveTo(W/2+Math.cos(a)*r0,cy+Math.sin(a)*r0);ctx.lineTo(W/2+Math.cos(a)*r1,cy+Math.sin(a)*r1);ctx.stroke()}}
+}
+
+/* ---------- loop + flow ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(useFace)readFace();
+  if(!document.hidden){update(dt);render(now);if(S.run)hud();windSound()}
+  requestAnimationFrame(frame);
+}
+let msgT=0;
+function flash(a,b){const m=$('msg');m.innerHTML='';m.append(a);if(b){const s=document.createElement('small');s.textContent=b;m.append(s)}m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),1300)}
+function hud(){
+  $('spd').textContent=Math.round(S.v*3.6);
+  $('am').textContent=Math.max(0,Math.round(S.py));$('alt').classList.toggle('low',S.py<40);
+  $('km').textContent=(S.pz/1000).toFixed(1);
+  $('rg').textContent=S.rings+' rings';
+  $('sb').firstElementChild.style.left=`calc(${50+input.steer*46}% - 4px)`;
+  const t=$('tb').firstElementChild;t.style.left=input.thr<0?(50+input.thr*50)+'%':'50%';t.style.width=Math.abs(input.thr)*50+'%';t.style.background=input.thr<0?'#ffd65a':'#3dff8b';
+  $('bb').firstElementChild.style.width=S.boost*100+'%';
+  $('cam').classList.toggle('ok',face.ok);
+  $('camlbl').textContent=useFace?(face.ok?'bank · dive · boost':'face not found'):'keys / touch';
+}
+function show(id){for(const p of ['start','calib','over'])$(p).hidden=p!==id}
+const isTouch=matchMedia('(pointer:coarse)').matches;
+function newRun(){
+  resetWorld();S.run=true;S.warned=false;
+  show(null);$('hud').hidden=false;$('cam').hidden=false;video.hidden=!useFace;bst.hidden=useFace||!isTouch;
+  flash('JUMP!','fly through the rings');
+}
+function finish(why){
+  S.run=false;const km=S.pz/1000;let best=0;
+  try{best=Math.max(km,+localStorage.getItem('headrush-glide-best')||0);localStorage.setItem('headrush-glide-best',best)}catch(e){best=km}
+  $('otitle').textContent='Crashed';$('oWhy').textContent=why;
+  $('oKm').textContent=km.toFixed(2)+' km';$('oRg').textContent=S.rings;$('oTop').textContent=Math.round(S.top*3.6)+' km/h';$('oBest').textContent=best.toFixed(2)+' km';
+  $('recal').hidden=!useFace;bst.hidden=true;show('over');
+  setTimeout(()=>{if(!S.run)resetWorld()},50);
+}
+$('go').onclick=async()=>{
+  startAudio();$('err').hidden=true;show('calib');$('ctitle').textContent='Starting camera…';$('ccount').textContent='';
+  try{
+    await startCamera();
+    $('ctitle').textContent='Loading face tracker…';await loadModel();
+    useFace=true;await calibrate();newRun();
+  }catch(e){
+    show('start');const er=$('err');er.hidden=false;
+    er.textContent=e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for this site in your browser settings, then try again.':'Couldn’t start face tracking ('+(e&&e.message||e)+'). You can still play without the camera.';
+  }
+};
+$('keys').onclick=()=>{startAudio();useFace=false;newRun()};
+$('again').onclick=()=>{startAudio();newRun()};
+$('recal').onclick=async()=>{await calibrate();newRun()};
+try{['flipS','flipT'].forEach(k=>{const el=$(k);el.checked=localStorage.getItem('headrush-glide-'+k)==='1';el.onchange=()=>{try{localStorage.setItem('headrush-glide-'+k,el.checked?'1':'0')}catch(e){}}})}catch(e){}
+
+resetWorld();
+requestAnimationFrame(frame);
+window.__gl={S,keys,rings:()=>rings};
+</script>
+</body>
+</html>
