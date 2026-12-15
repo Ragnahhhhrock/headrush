@@ -7,4 +7,6 @@ An original, mobile-first arcade racer you steer with your head through the fron
 - Keyboard fallback: arrow keys or WASD.
 - Face tracking runs on the device with MediaPipe. No video leaves the phone.
 
-Play: https://ragnahhhhrock.github.io/headrush/
+Play: https://ragnahhhhrock.github.io/headrush/ (game selector)
+
+Games: Road Racer `/race/`, Tunnel Strike `/dogfight/`, Glide `/wingsuit/`, Ski `/ski/`. Each is a single static index.html.
